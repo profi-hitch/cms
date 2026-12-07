@@ -8,7 +8,7 @@ module Api
         # end
   
         def show
-          @post = current_site.the_posts.find_by(slug: params[:slug])
+          @post = live_posts(current_site.the_posts).find_by(slug: params[:slug])
           if params[:draft_id].present?
             draft_render
           else
@@ -64,13 +64,15 @@ module Api
                 image: @post.get_meta('thumb'),
                 created_at: @post.created_at,
                 updated_at: @post.updated_at,
+                published_at: @post.published_at,
+                date_published: date_published(@post),
                 seo_title: seo_data['seo_title'],
                 keywords: seo_data['keywords'],
                 seo_description: seo_data['seo_description'],
                 seo_author: seo_data['seo_author'],
                 seo_image: seo_data['seo_image'],
                 seo_canonical: seo_data['seo_canonical']
-              },
+              }.merge(blog_fields(@post)),
               relationships: {
                 post_type: {
                   data: {
@@ -79,7 +81,7 @@ module Api
                   }
                 },
                 categories: @categories.map do |category|
-                  { id: category.id, type: 'category', name: category.name }
+                  { id: category.id, type: 'category', name: category.name, slug: category.slug }
                 end,
                 post_tags: @post_tags.map do |post_tag|
                   { id: post_tag.id, type: 'post_tag', name: post_tag.name }

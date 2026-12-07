@@ -24,7 +24,9 @@ module Api
         
           if params[:category_slug].present?
             category = categories.find_by(slug: params[:category_slug])
-            posts = category.posts if category.present?
+            # Narrow the already-filtered list instead of replacing it with category.posts,
+            # which skipped the front visibility and scheduled-date filters.
+            posts = posts.where(id: category.posts.reorder(nil).select(:id)) if category.present?
           end
         
           if search_query.present?
@@ -42,7 +44,14 @@ module Api
             posts = posts.where(id: all_post_ids)
           end
         
-          posts = posts.published.reorder(updated_at: :desc).paginate(page: params[:page], per_page: params[:per_page] || current_site.front_per_page).eager_load(:metas)
+          # Newest first by publish date (scheduled date, else created date). Sorting by
+          # updated_at moved an old post to the top every time it was edited.
+          table = CamaleonCms::Post.table_name
+          visible_ids = live_posts(posts.published).reorder(nil).select(:id)
+          posts = CamaleonCms::Post.where(id: visible_ids)
+                                   .reorder(Arel.sql("COALESCE(#{table}.published_at, #{table}.created_at) DESC, #{table}.id DESC"))
+                                   .paginate(page: params[:page], per_page: params[:per_page] || current_site.front_per_page)
+                                   .preload(:metas)
           categories = categories.eager_load(:metas).decorate
           post_tags = post_tags.eager_load(:metas)
         
@@ -64,6 +73,7 @@ module Api
                     seo_data = seo_meta.is_a?(String) ? JSON.parse(seo_meta) : seo_meta
         
                     post.as_json.merge(
+                      date_published: date_published(post),
                       image: post.get_meta('thumb'),
                       categories: post.categories.map { |category| { id: category.id, name: category.name, slug: category.slug } },
                       meta: {
