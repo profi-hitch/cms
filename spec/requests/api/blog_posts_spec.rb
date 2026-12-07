@@ -79,7 +79,8 @@ RSpec.describe 'Blog API (api/cms/v1)', type: :request do
       attrs = body.dig('data', 'attributes')
 
       expect(body.dig('data', 'relationships', 'categories').map { |c| c['slug'] }).to include('careers')
-      expect(attrs).to include('published_at', 'date_published', 'hero_alt', 'author_slug')
+      expect(attrs).to include('published_at', 'date_published', 'hero_alt')
+      expect(attrs).not_to include('author_slug')
       expect(attrs['key_takeaways']).to eq([])
       expect(attrs['faq']).to eq([])
     end
@@ -90,17 +91,15 @@ RSpec.describe 'Blog API (api/cms/v1)', type: :request do
       extras = post_type.add_custom_field_group({ name: 'Blog SEO extras', slug: 'blog-seo-extras' })
       extras.add_manual_field({ name: 'Hero alt', slug: 'hero_alt' }, { field_key: 'text_box' })
       extras.add_manual_field({ name: 'Key takeaways', slug: 'key_takeaways' }, { field_key: 'text_area' })
-      extras.add_manual_field({ name: 'Author', slug: 'author_slug' }, { field_key: 'text_box' })
       faq = post_type.add_custom_field_group({ name: 'FAQ', slug: 'blog-faq', is_repeat: true })
       faq.add_manual_field({ name: 'Question', slug: 'faq_question' }, { field_key: 'text_box' })
       faq.add_manual_field({ name: 'Answer', slug: 'faq_answer' }, { field_key: 'text_area' })
     end
 
-    it 'returns hero alt, takeaways, author and FAQ pairs' do
+    it 'returns hero alt, takeaways and FAQ pairs' do
       post = make_post('rich-post', published_at: 1.day.ago)
       post.set_field_value('hero_alt', 'Nurse reviewing a schedule ')
       post.set_field_value('key_takeaways', "First point\r\n\r\nSecond point\n")
-      post.set_field_value('author_slug', 'anthony-romano')
       post.set_field_value('faq_question', 'Is it free?', group_number: 0)
       post.set_field_value('faq_answer', 'Yes, for job seekers.', group_number: 0)
       post.set_field_value('faq_question', 'Who sees my name?', group_number: 1)
@@ -112,11 +111,6 @@ RSpec.describe 'Blog API (api/cms/v1)', type: :request do
 
       expect(attrs['hero_alt']).to eq('Nurse reviewing a schedule')
       expect(attrs['key_takeaways']).to eq(['First point', 'Second point'])
-      expect(attrs['author_slug']).to eq('anthony-romano')
-
-      get '/api/cms/v1/post_types/post'
-      listed = JSON.parse(response.body).dig('data', 'relationships', 'posts', 'data')
-      expect(listed.find { |p| p['slug'] == 'rich-post' }['author_slug']).to eq('anthony-romano')
       expect(attrs['faq']).to eq([
                                    { 'question' => 'Is it free?', 'answer' => 'Yes, for job seekers.' },
                                    { 'question' => 'Who sees my name?', 'answer' => 'Only employers you say yes to.' }

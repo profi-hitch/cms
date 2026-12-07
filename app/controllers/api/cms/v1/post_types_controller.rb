@@ -74,7 +74,6 @@ module Api
         
                     post.as_json.merge(
                       date_published: date_published(post),
-                      author_slug: field_value(post, 'author_slug'),
                       image: post.get_meta('thumb'),
                       categories: post.categories.map { |category| { id: category.id, name: category.name, slug: category.slug } },
                       meta: {

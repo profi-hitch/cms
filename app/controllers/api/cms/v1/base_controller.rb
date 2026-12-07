@@ -36,14 +36,12 @@ module Api
         # "Post" content type). All are optional; missing fields come back as nil or [].
         #   hero_alt       text      alt text for the hero image
         #   key_takeaways  textarea  one takeaway per line
-        #   author_slug    text      author key used by the website (e.g. anthony-romano)
         #   faq_question   text      repeatable group, paired with faq_answer
         #   faq_answer     textarea
         def blog_fields(post)
           {
             hero_alt: field_value(post, 'hero_alt'),
             key_takeaways: field_value(post, 'key_takeaways').to_s.split(/\r?\n/).map(&:strip).reject(&:empty?),
-            author_slug: field_value(post, 'author_slug'),
             faq: faq_items(post)
           }
         end
