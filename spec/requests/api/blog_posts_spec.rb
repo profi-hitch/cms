@@ -113,6 +113,10 @@ RSpec.describe 'Blog API (api/cms/v1)', type: :request do
       expect(attrs['hero_alt']).to eq('Nurse reviewing a schedule')
       expect(attrs['key_takeaways']).to eq(['First point', 'Second point'])
       expect(attrs['author_slug']).to eq('anthony-romano')
+
+      get '/api/cms/v1/post_types/post'
+      listed = JSON.parse(response.body).dig('data', 'relationships', 'posts', 'data')
+      expect(listed.find { |p| p['slug'] == 'rich-post' }['author_slug']).to eq('anthony-romano')
       expect(attrs['faq']).to eq([
                                    { 'question' => 'Is it free?', 'answer' => 'Yes, for job seekers.' },
                                    { 'question' => 'Who sees my name?', 'answer' => 'Only employers you say yes to.' }
